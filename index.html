@@ -1,0 +1,671 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>바이브코딩 빌더 - 30분 웹사이트 배포</title>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/react/18.2.0/umd/react.production.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/react-dom/18.2.0/umd/react-dom.production.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/babel-standalone/7.23.5/babel.min.js"></script>
+    <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;700&family=Syne:wght@600;800&display=swap" rel="stylesheet">
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        :root {
+            --bg-dark: #0a0a0f;
+            --bg-card: #151520;
+            --accent-primary: #ff3366;
+            --accent-secondary: #00ffcc;
+            --text-primary: #ffffff;
+            --text-muted: #8888aa;
+            --border: #2a2a40;
+            --glow: rgba(255, 51, 102, 0.3);
+        }
+
+        body {
+            font-family: 'JetBrains Mono', monospace;
+            background: var(--bg-dark);
+            color: var(--text-primary);
+            line-height: 1.6;
+            overflow-x: hidden;
+        }
+
+        .grain {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100vw;
+            height: 100vh;
+            pointer-events: none;
+            opacity: 0.03;
+            z-index: 9999;
+            background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 400 400' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='noiseFilter'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='3.5' numOctaves='4' /%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23noiseFilter)' /%3E%3C/svg%3E");
+            animation: grain 0.3s steps(3) infinite;
+        }
+
+        @keyframes grain {
+            0%, 100% { transform: translate(0, 0); }
+            10% { transform: translate(-5%, -10%); }
+            30% { transform: translate(3%, -15%); }
+            50% { transform: translate(12%, 9%); }
+            70% { transform: translate(9%, 4%); }
+            90% { transform: translate(-1%, 7%); }
+        }
+
+        .container {
+            max-width: 1400px;
+            margin: 0 auto;
+            padding: 2rem;
+        }
+
+        .header {
+            text-align: center;
+            padding: 4rem 0 3rem;
+            position: relative;
+        }
+
+        .title {
+            font-family: 'Syne', sans-serif;
+            font-size: clamp(3rem, 8vw, 6rem);
+            font-weight: 800;
+            background: linear-gradient(135deg, var(--accent-primary) 0%, var(--accent-secondary) 100%);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            background-clip: text;
+            letter-spacing: -0.03em;
+            margin-bottom: 1rem;
+            animation: fadeInUp 0.8s cubic-bezier(0.16, 1, 0.3, 1);
+        }
+
+        .subtitle {
+            color: var(--text-muted);
+            font-size: 1.1rem;
+            animation: fadeInUp 0.8s cubic-bezier(0.16, 1, 0.3, 1) 0.1s both;
+        }
+
+        @keyframes fadeInUp {
+            from {
+                opacity: 0;
+                transform: translateY(30px);
+            }
+            to {
+                opacity: 1;
+                transform: translateY(0);
+            }
+        }
+
+        .builder-section {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 2rem;
+            margin-top: 3rem;
+            animation: fadeInUp 0.8s cubic-bezier(0.16, 1, 0.3, 1) 0.2s both;
+        }
+
+        @media (max-width: 1024px) {
+            .builder-section {
+                grid-template-columns: 1fr;
+            }
+        }
+
+        .config-panel, .preview-panel {
+            background: var(--bg-card);
+            border: 1px solid var(--border);
+            border-radius: 16px;
+            padding: 2rem;
+            position: relative;
+            overflow: hidden;
+        }
+
+        .config-panel::before {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: 0;
+            right: 0;
+            height: 1px;
+            background: linear-gradient(90deg, transparent, var(--accent-primary), transparent);
+        }
+
+        .panel-title {
+            font-family: 'Syne', sans-serif;
+            font-size: 1.5rem;
+            font-weight: 600;
+            margin-bottom: 1.5rem;
+            color: var(--accent-primary);
+        }
+
+        .form-group {
+            margin-bottom: 1.5rem;
+        }
+
+        .form-label {
+            display: block;
+            margin-bottom: 0.5rem;
+            color: var(--text-muted);
+            font-size: 0.85rem;
+            text-transform: uppercase;
+            letter-spacing: 0.05em;
+        }
+
+        .form-input, .form-select, .form-textarea {
+            width: 100%;
+            background: var(--bg-dark);
+            border: 1px solid var(--border);
+            color: var(--text-primary);
+            padding: 0.75rem 1rem;
+            border-radius: 8px;
+            font-family: 'JetBrains Mono', monospace;
+            font-size: 0.9rem;
+            transition: all 0.3s ease;
+        }
+
+        .form-input:focus, .form-select:focus, .form-textarea:focus {
+            outline: none;
+            border-color: var(--accent-primary);
+            box-shadow: 0 0 0 3px var(--glow);
+        }
+
+        .form-textarea {
+            min-height: 100px;
+            resize: vertical;
+        }
+
+        .color-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(80px, 1fr));
+            gap: 0.75rem;
+        }
+
+        .color-option {
+            aspect-ratio: 1;
+            border-radius: 12px;
+            cursor: pointer;
+            border: 2px solid transparent;
+            transition: all 0.3s ease;
+            position: relative;
+            overflow: hidden;
+        }
+
+        .color-option:hover {
+            transform: scale(1.05);
+            border-color: var(--text-primary);
+        }
+
+        .color-option.selected {
+            border-color: var(--accent-primary);
+            box-shadow: 0 0 0 3px var(--glow);
+        }
+
+        .color-option::after {
+            content: '✓';
+            position: absolute;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            color: white;
+            font-size: 1.5rem;
+            opacity: 0;
+            transition: opacity 0.3s ease;
+        }
+
+        .color-option.selected::after {
+            opacity: 1;
+        }
+
+        .template-grid {
+            display: grid;
+            grid-template-columns: repeat(2, 1fr);
+            gap: 1rem;
+        }
+
+        .template-card {
+            background: var(--bg-dark);
+            border: 2px solid var(--border);
+            border-radius: 12px;
+            padding: 1.5rem;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            position: relative;
+        }
+
+        .template-card:hover {
+            border-color: var(--accent-secondary);
+            transform: translateY(-2px);
+        }
+
+        .template-card.selected {
+            border-color: var(--accent-primary);
+            background: rgba(255, 51, 102, 0.05);
+        }
+
+        .template-icon {
+            font-size: 2rem;
+            margin-bottom: 0.5rem;
+        }
+
+        .template-name {
+            font-weight: 700;
+            margin-bottom: 0.25rem;
+        }
+
+        .template-desc {
+            font-size: 0.75rem;
+            color: var(--text-muted);
+        }
+
+        .action-buttons {
+            display: flex;
+            gap: 1rem;
+            margin-top: 2rem;
+        }
+
+        .btn {
+            flex: 1;
+            padding: 1rem 2rem;
+            border: none;
+            border-radius: 12px;
+            font-family: 'Syne', sans-serif;
+            font-size: 1rem;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            position: relative;
+            overflow: hidden;
+        }
+
+        .btn-primary {
+            background: linear-gradient(135deg, var(--accent-primary), #ff1a4d);
+            color: white;
+            box-shadow: 0 10px 30px rgba(255, 51, 102, 0.3);
+        }
+
+        .btn-primary:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 15px 40px rgba(255, 51, 102, 0.4);
+        }
+
+        .btn-secondary {
+            background: var(--bg-dark);
+            color: var(--accent-secondary);
+            border: 1px solid var(--accent-secondary);
+        }
+
+        .btn-secondary:hover {
+            background: rgba(0, 255, 204, 0.1);
+        }
+
+        .btn:disabled {
+            opacity: 0.5;
+            cursor: not-allowed;
+        }
+
+        .preview-frame {
+            width: 100%;
+            height: 600px;
+            border: 1px solid var(--border);
+            border-radius: 12px;
+            background: white;
+            overflow: hidden;
+        }
+
+        .status-bar {
+            display: flex;
+            align-items: center;
+            gap: 0.5rem;
+            padding: 0.75rem 1rem;
+            background: var(--bg-dark);
+            border-radius: 8px;
+            margin-top: 1rem;
+            font-size: 0.85rem;
+        }
+
+        .status-indicator {
+            width: 8px;
+            height: 8px;
+            border-radius: 50%;
+            animation: pulse 2s ease-in-out infinite;
+        }
+
+        .status-ready { background: var(--accent-secondary); }
+        .status-building { background: #ffaa00; }
+        .status-deployed { background: #00ff88; }
+
+        @keyframes pulse {
+            0%, 100% { opacity: 1; }
+            50% { opacity: 0.5; }
+        }
+
+        .code-preview {
+            background: var(--bg-dark);
+            border-radius: 8px;
+            padding: 1rem;
+            margin-top: 1rem;
+            max-height: 300px;
+            overflow-y: auto;
+            font-size: 0.8rem;
+            line-height: 1.4;
+        }
+
+        .code-preview pre {
+            margin: 0;
+            color: var(--accent-secondary);
+        }
+
+        .timer {
+            position: fixed;
+            bottom: 2rem;
+            right: 2rem;
+            background: var(--bg-card);
+            border: 1px solid var(--border);
+            padding: 1rem 1.5rem;
+            border-radius: 12px;
+            font-family: 'Syne', sans-serif;
+            font-size: 1.5rem;
+            color: var(--accent-primary);
+            z-index: 100;
+            animation: fadeInUp 0.8s cubic-bezier(0.16, 1, 0.3, 1) 0.4s both;
+        }
+
+        .timer-label {
+            font-size: 0.7rem;
+            color: var(--text-muted);
+            text-transform: uppercase;
+            letter-spacing: 0.1em;
+        }
+    </style>
+</head>
+<body>
+    <div class="grain"></div>
+    <div id="root"></div>
+
+    <script type="text/babel">
+        const { useState, useEffect } = React;
+
+        const colorSchemes = [
+            { name: 'Cyberpunk', primary: '#ff3366', secondary: '#00ffcc', bg: '#0a0a0f' },
+            { name: 'Nature', primary: '#4CAF50', secondary: '#8BC34A', bg: '#1b2a1f' },
+            { name: 'Ocean', primary: '#00bcd4', secondary: '#2196f3', bg: '#0a1929' },
+            { name: 'Sunset', primary: '#ff6b35', secondary: '#f7931e', bg: '#1a0f0a' },
+            { name: 'Purple', primary: '#9c27b0', secondary: '#e91e63', bg: '#1a0a1f' },
+            { name: 'Mono', primary: '#ffffff', secondary: '#888888', bg: '#0f0f0f' }
+        ];
+
+        const templates = [
+            { id: 'landing', icon: '🚀', name: '랜딩 페이지', desc: '제품 소개용' },
+            { id: 'portfolio', icon: '💼', name: '포트폴리오', desc: '개인 작품 전시' },
+            { id: 'blog', icon: '📝', name: '블로그', desc: '콘텐츠 발행' },
+            { id: 'business', icon: '🏢', name: '비즈니스', desc: '회사 소개' }
+        ];
+
+        function VibeCodingBuilder() {
+            const [config, setConfig] = useState({
+                siteName: '나의 웹사이트',
+                template: 'landing',
+                colorScheme: 0,
+                description: '30분 만에 만드는 멋진 웹사이트',
+                features: '빠른 배포, 반응형 디자인, SEO 최적화'
+            });
+            const [status, setStatus] = useState('ready');
+            const [generatedCode, setGeneratedCode] = useState('');
+            const [timer, setTimer] = useState(0);
+            const [timerRunning, setTimerRunning] = useState(false);
+
+            useEffect(() => {
+                let interval;
+                if (timerRunning) {
+                    interval = setInterval(() => {
+                        setTimer(t => t + 1);
+                    }, 1000);
+                }
+                return () => clearInterval(interval);
+            }, [timerRunning]);
+
+            const formatTime = (seconds) => {
+                const mins = Math.floor(seconds / 60);
+                const secs = seconds % 60;
+                return `${mins.toString().padStart(2, '0')}:${secs.toString().padStart(2, '0')}`;
+            };
+
+            const generateWebsite = () => {
+                if (!timerRunning) {
+                    setTimerRunning(true);
+                    setTimer(0);
+                }
+                
+                setStatus('building');
+                const scheme = colorSchemes[config.colorScheme];
+                
+                const html = `<!DOCTYPE html>
+<html lang="ko">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>${config.siteName}</title>
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+            background: ${scheme.bg};
+            color: white;
+            line-height: 1.6;
+        }
+        .container { max-width: 1200px; margin: 0 auto; padding: 2rem; }
+        .header {
+            text-align: center;
+            padding: 4rem 0;
+            background: linear-gradient(135deg, ${scheme.primary}, ${scheme.secondary});
+            clip-path: polygon(0 0, 100% 0, 100% 85%, 0 100%);
+        }
+        h1 {
+            font-size: 3.5rem;
+            margin-bottom: 1rem;
+            animation: fadeIn 1s ease-out;
+        }
+        p { font-size: 1.2rem; opacity: 0.9; }
+        .features {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(250px, 1fr));
+            gap: 2rem;
+            margin: 4rem 0;
+        }
+        .feature-card {
+            background: rgba(255,255,255,0.05);
+            padding: 2rem;
+            border-radius: 12px;
+            border: 1px solid rgba(255,255,255,0.1);
+            transition: transform 0.3s ease;
+        }
+        .feature-card:hover {
+            transform: translateY(-5px);
+            border-color: ${scheme.primary};
+        }
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(20px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+    </style>
+</head>
+<body>
+    <div class="header">
+        <div class="container">
+            <h1>${config.siteName}</h1>
+            <p>${config.description}</p>
+        </div>
+    </div>
+    <div class="container">
+        <div class="features">
+            ${config.features.split(',').map(f => `
+                <div class="feature-card">
+                    <h3>✨ ${f.trim()}</h3>
+                    <p>최고의 경험을 제공합니다</p>
+                </div>
+            `).join('')}
+        </div>
+    </div>
+</body>
+</html>`;
+
+                setGeneratedCode(html);
+                
+                setTimeout(() => {
+                    setStatus('deployed');
+                }, 1500);
+            };
+
+            const downloadWebsite = () => {
+                const blob = new Blob([generatedCode], { type: 'text/html' });
+                const url = URL.createObjectURL(blob);
+                const a = document.createElement('a');
+                a.href = url;
+                a.download = 'website.html';
+                a.click();
+            };
+
+            return (
+                <>
+                    <div className="container">
+                        <div className="header">
+                            <h1 className="title">바이브코딩 빌더</h1>
+                            <p className="subtitle">30분 안에 웹사이트를 만들고 배포하세요 ⚡</p>
+                        </div>
+
+                        <div className="builder-section">
+                            <div className="config-panel">
+                                <h2 className="panel-title">설정</h2>
+                                
+                                <div className="form-group">
+                                    <label className="form-label">사이트 이름</label>
+                                    <input
+                                        type="text"
+                                        className="form-input"
+                                        value={config.siteName}
+                                        onChange={(e) => setConfig({...config, siteName: e.target.value})}
+                                        placeholder="멋진 웹사이트"
+                                    />
+                                </div>
+
+                                <div className="form-group">
+                                    <label className="form-label">템플릿</label>
+                                    <div className="template-grid">
+                                        {templates.map(t => (
+                                            <div
+                                                key={t.id}
+                                                className={`template-card ${config.template === t.id ? 'selected' : ''}`}
+                                                onClick={() => setConfig({...config, template: t.id})}
+                                            >
+                                                <div className="template-icon">{t.icon}</div>
+                                                <div className="template-name">{t.name}</div>
+                                                <div className="template-desc">{t.desc}</div>
+                                            </div>
+                                        ))}
+                                    </div>
+                                </div>
+
+                                <div className="form-group">
+                                    <label className="form-label">컬러 스킴</label>
+                                    <div className="color-grid">
+                                        {colorSchemes.map((scheme, i) => (
+                                            <div
+                                                key={i}
+                                                className={`color-option ${config.colorScheme === i ? 'selected' : ''}`}
+                                                style={{ background: `linear-gradient(135deg, ${scheme.primary}, ${scheme.secondary})` }}
+                                                onClick={() => setConfig({...config, colorScheme: i})}
+                                            />
+                                        ))}
+                                    </div>
+                                </div>
+
+                                <div className="form-group">
+                                    <label className="form-label">설명</label>
+                                    <input
+                                        type="text"
+                                        className="form-input"
+                                        value={config.description}
+                                        onChange={(e) => setConfig({...config, description: e.target.value})}
+                                    />
+                                </div>
+
+                                <div className="form-group">
+                                    <label className="form-label">주요 기능 (쉼표로 구분)</label>
+                                    <textarea
+                                        className="form-textarea"
+                                        value={config.features}
+                                        onChange={(e) => setConfig({...config, features: e.target.value})}
+                                    />
+                                </div>
+
+                                <div className="action-buttons">
+                                    <button className="btn btn-primary" onClick={generateWebsite}>
+                                        🚀 생성하기
+                                    </button>
+                                    <button 
+                                        className="btn btn-secondary" 
+                                        onClick={downloadWebsite}
+                                        disabled={!generatedCode}
+                                    >
+                                        💾 다운로드
+                                    </button>
+                                </div>
+
+                                <div className="status-bar">
+                                    <div className={`status-indicator status-${status}`}></div>
+                                    <span>
+                                        {status === 'ready' && '준비 완료'}
+                                        {status === 'building' && '생성 중...'}
+                                        {status === 'deployed' && '✓ 생성 완료!'}
+                                    </span>
+                                </div>
+                            </div>
+
+                            <div className="preview-panel">
+                                <h2 className="panel-title">미리보기</h2>
+                                {generatedCode ? (
+                                    <iframe
+                                        className="preview-frame"
+                                        srcDoc={generatedCode}
+                                        title="Preview"
+                                    />
+                                ) : (
+                                    <div style={{ 
+                                        height: '600px', 
+                                        display: 'flex', 
+                                        alignItems: 'center', 
+                                        justifyContent: 'center',
+                                        color: 'var(--text-muted)',
+                                        border: '1px dashed var(--border)',
+                                        borderRadius: '12px'
+                                    }}>
+                                        <div style={{ textAlign: 'center' }}>
+                                            <div style={{ fontSize: '3rem', marginBottom: '1rem' }}>👈</div>
+                                            <p>설정을 완료하고 생성 버튼을 눌러주세요</p>
+                                        </div>
+                                    </div>
+                                )}
+                                {generatedCode && (
+                                    <div className="code-preview">
+                                        <pre>{generatedCode.substring(0, 500)}...</pre>
+                                    </div>
+                                )}
+                            </div>
+                        </div>
+                    </div>
+
+                    {timerRunning && (
+                        <div className="timer">
+                            <div className="timer-label">경과 시간</div>
+                            <div>{formatTime(timer)} / 30:00</div>
+                        </div>
+                    )}
+                </>
+            );
+        }
+
+        ReactDOM.render(<VibeCodingBuilder />, document.getElementById('root'));
+    </script>
+</body>
+</html>
